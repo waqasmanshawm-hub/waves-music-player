@@ -298,6 +298,12 @@ let S={tracks:{},liked:[],playlists:[],recent:[],art:{},vol:.9,shuffle:false,rep
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 for(const k of ['liked','playlists','recent','lastQ'])if(!Array.isArray(S[k]))S[k]=[];
 if(!S.tracks||typeof S.tracks!=='object')S.tracks={};if(!S.art||typeof S.art!=='object')S.art={};
+// 30-second previews were removed from Waves: clear any that were saved before.
+{const bad=t=>t&&(t.preview||t.src==='itunes');const drop=new Set(Object.values(S.tracks).filter(bad).map(t=>t.id));
+ for(const id of drop)delete S.tracks[id];const keepId=id=>!drop.has(id)&&!String(id).startsWith('it:');
+ S.liked=S.liked.filter(keepId);S.recent=S.recent.filter(keepId);S.playlists.forEach(p=>{if(Array.isArray(p.tracks))p.tracks=p.tracks.filter(keepId)});
+ const cur=S.lastQ[S.lastQi];S.lastQ=S.lastQ.filter(t=>!bad(t));S.lastQi=cur&&!bad(cur)?S.lastQ.indexOf(cur):-1;
+ if(!S.lastQ.length)S.lastQi=-1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 let warned=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('Storage is full, so some changes may not be kept.')}}};
 

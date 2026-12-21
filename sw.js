@@ -1,5 +1,5 @@
 // Keeps the app itself available offline. Music streams are never cached here.
-const CACHE = 'waves-v5';
+const CACHE = 'waves-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
