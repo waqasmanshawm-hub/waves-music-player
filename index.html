@@ -322,12 +322,26 @@ async function aud(path){
 }
 const okAud=x=>x&&x.is_streamable!==false&&!x.is_stream_gated&&!x.is_delete;
 const fromAud=x=>({id:'au:'+x.id,src:'audius',aid:x.id,title:x.title||'Untitled',artist:x.user?.name||'Unknown artist',album:x.album_backlink?.playlist_name||'Singles',genre:x.genre||'Other',duration:x.duration||0,art:x.artwork?.['480x480']||x.artwork?.['150x150']||''});
-function itunes(term){return new Promise((res,rej)=>{
+// Apple's search answers plain requests in most browsers; older Safari needs the script-tag (JSONP) way.
+function itunesJsonp(url){return new Promise((res,rej)=>{
  const cb='itcb'+Date.now()+Math.floor(Math.random()*1e5),s=document.createElement('script');
  const clean=()=>{clearTimeout(tm);delete window[cb];s.remove()};
- const tm=setTimeout(()=>{clean();rej(new Error('Apple Music previews timed out'))},12000);
- window[cb]=d=>{clean();res(d.results||[])};s.onerror=()=>{clean();rej(new Error('Apple Music previews aren’t reachable right now'))};
- s.src=`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=25&callback=${cb}`;document.head.appendChild(s)})}
+ const tm=setTimeout(()=>{clean();rej(new Error('timeout'))},12000);
+ window[cb]=d=>{clean();res(d.results||[])};s.onerror=()=>{clean();rej(new Error('failed'))};
+ s.src=url+'&callback='+cb;document.head.appendChild(s)})}
+async function itunesOne(term,country){
+ const url=`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=25&country=${country}`;
+ try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);const r=await fetch(url,{signal:ctl.signal});clearTimeout(t);if(!r.ok)throw 0;return (await r.json()).results||[]}
+ catch(e){return itunesJsonp(url)}
+}
+async function itunes(term){
+ // Search the US and India stores together: India's catalog covers far more Urdu, Hindi and Punjabi music.
+ const got=await Promise.allSettled([itunesOne(term,'us'),itunesOne(term,'in')]);
+ if(got.every(g=>g.status==='rejected'))throw new Error('Apple Music previews aren’t reachable right now');
+ const seen=new Set(),out=[];
+ for(const g of got)if(g.status==='fulfilled')for(const x of g.value)if(x.trackId&&!seen.has(x.trackId)){seen.add(x.trackId);out.push(x)}
+ return out.slice(0,30);
+}
 const fromIt=x=>({id:'it:'+x.trackId,src:'itunes',title:x.trackName,artist:x.artistName,album:x.collectionName||'Singles',genre:x.primaryGenreName||'Other',duration:30,art:(x.artworkUrl100||'').replace('100x100bb','600x600bb'),url:x.previewUrl,preview:true});
 
 /* ---------- helpers ---------- */
@@ -406,7 +420,7 @@ function doSearch(q){
  if(!q){box.innerHTML=`<h2>Browse by genre</h2><div class="chips" style="flex-wrap:wrap">${GENRES.slice(1).map(x=>`<button class="chip" data-searchq="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="empty" style="margin-top:20px">Type a song, artist or album. Full songs come from Audius, a free music service, and short previews come from Apple Music’s catalog.</p>`;return}
  const lq=q.toLowerCase(),mine=lib().filter(t=>[t.title,t.artist,t.album,t.genre].some(x=>(x||'').toLowerCase().includes(lq)));
  box.innerHTML=`${mine.length?`<h2>In your library</h2>${rows(mine)}`:''}<h2>Full songs</h2><div id="rAu"><p class="empty">Searching…</p></div><h2>Apple Music previews <small>30-second clips</small></h2><div id="rIt"><p class="empty">Searching…</p></div>`;
- aud(`/tracks/search?query=${encodeURIComponent(q)}`).then(d=>{if(my!==stok)return;const l=d.filter(okAud).slice(0,30).map(fromAud);$('#rAu').innerHTML=l.length?rows(l):'<p class="empty">No full songs found for that search.</p>'}).catch(e=>{if(my===stok)$('#rAu').innerHTML=`<p class="empty">${esc(e.message)}.</p>`});
+ aud(`/tracks/search?query=${encodeURIComponent(q)}`).then(d=>{if(my!==stok)return;const l=d.filter(okAud).slice(0,30).map(fromAud);$('#rAu').innerHTML=l.length?rows(l):'<p class="empty">No full songs found. Free full songs come from independent artists on Audius, so most big-label hits aren’t there. Check the previews below, or add the song from your own files.</p>'}).catch(e=>{if(my===stok)$('#rAu').innerHTML=`<p class="empty">${esc(e.message)}.</p>`});
  itunes(q).then(d=>{if(my!==stok)return;const l=d.filter(x=>x.previewUrl).map(fromIt);$('#rIt').innerHTML=l.length?rows(l):'<p class="empty">No previews found.</p>'}).catch(e=>{if(my===stok)$('#rIt').innerHTML=`<p class="empty">${esc(e.message)}.</p>`});
 }
 
