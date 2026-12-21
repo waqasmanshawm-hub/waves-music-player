@@ -699,7 +699,12 @@ $('#bLike').innerHTML=$('#npLike').innerHTML=ic('heart');$('#bQ').innerHTML=ic('
 updVol();updPlay();updModes();
 if(S.lastQ.length&&S.lastQi>=0&&S.lastQ[S.lastQi]){Q=S.lastQ.slice();qi=S.lastQi;load(false)}else updNow();
 render();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ // Look for a new version on every open and when the app comes back to the front; reload once when it's ready, unless music is playing.
+ const had=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||reloaded)return;if(!A.paused){toast('Waves has been updated. It will use the new version next time you open it.');return}reloaded=true;location.reload()});
+}
 }
 </script>
 </body>
