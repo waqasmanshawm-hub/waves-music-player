@@ -2,7 +2,7 @@
 
 My own music player app. It runs in the browser and installs on iPhone and Android like a normal app.
 
-- Search free full-length songs (Audius) and 30-second previews (Apple Music catalog)
+- Search free full-length songs (Audius)
 - Add your own music files or folders; reads title, artist, album and cover art
 - Keeps playing in the background, with lock-screen controls
 - Library by songs, artists, albums and genres

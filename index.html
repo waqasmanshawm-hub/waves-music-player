@@ -421,11 +421,10 @@ function vSearch(){
 }
 function doSearch(q){
  q=q.trim();view.q=q;const my=++stok,box=$('#sres');if(!box)return;
- if(!q){box.innerHTML=`<h2>Browse by genre</h2><div class="chips" style="flex-wrap:wrap">${GENRES.slice(1).map(x=>`<button class="chip" data-searchq="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="empty" style="margin-top:20px">Type a song, artist or album. Full songs come from Audius, a free music service, and short previews come from Apple Music’s catalog.</p>`;return}
+ if(!q){box.innerHTML=`<h2>Browse by genre</h2><div class="chips" style="flex-wrap:wrap">${GENRES.slice(1).map(x=>`<button class="chip" data-searchq="${esc(x)}">${esc(x)}</button>`).join('')}</div><p class="empty" style="margin-top:20px">Type a song, artist or album. Full songs come from Audius, a free music service where independent artists share their music.</p>`;return}
  const lq=q.toLowerCase(),mine=lib().filter(t=>[t.title,t.artist,t.album,t.genre].some(x=>(x||'').toLowerCase().includes(lq)));
- box.innerHTML=`${mine.length?`<h2>In your library</h2>${rows(mine)}`:''}<h2>Full songs</h2><div id="rAu"><p class="empty">Searching…</p></div><h2>Apple Music previews <small>30-second clips</small></h2><div id="rIt"><p class="empty">Searching…</p></div>`;
- aud(`/tracks/search?query=${encodeURIComponent(q)}`).then(d=>{if(my!==stok)return;const l=d.filter(okAud).slice(0,30).map(fromAud);$('#rAu').innerHTML=l.length?rows(l):'<p class="empty">No full songs found. Free full songs come from independent artists on Audius, so most big-label hits aren’t there. Check the previews below, or add the song from your own files.</p>'}).catch(e=>{if(my===stok)$('#rAu').innerHTML=`<p class="empty">${esc(e.message)}.</p>`});
- itunes(q).then(d=>{if(my!==stok)return;const l=d.filter(x=>x.previewUrl).map(fromIt);$('#rIt').innerHTML=l.length?rows(l):'<p class="empty">No previews found.</p>'}).catch(e=>{if(my===stok)$('#rIt').innerHTML=`<p class="empty">${esc(e.message)}.</p>`});
+ box.innerHTML=`${mine.length?`<h2>In your library</h2>${rows(mine)}`:''}<h2>Full songs</h2><div id="rAu"><p class="empty">Searching…</p></div>`;
+ aud(`/tracks/search?query=${encodeURIComponent(q)}`).then(d=>{if(my!==stok)return;const l=d.filter(okAud).slice(0,30).map(fromAud);$('#rAu').innerHTML=l.length?rows(l):'<p class="empty">No full songs found. Free full songs come from independent artists on Audius, so most big-label hits aren’t there. If you have the song as a file, add it from Library and it plays in full.</p>'}).catch(e=>{if(my===stok)$('#rAu').innerHTML=`<p class="empty">${esc(e.message)}.</p>`});
 }
 
 function vLibrary(){
