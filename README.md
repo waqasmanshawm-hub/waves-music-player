@@ -2,7 +2,8 @@
 
 My own music player app. It runs in the browser and installs on iPhone and Android like a normal app.
 
-- Search free full-length songs (Audius)
+- Search any song on YouTube (official YouTube player, needs a free YouTube Data API key) and free full songs from Audius
+- New and popular music from Pakistan, India and worldwide on the Home screen
 - Add your own music files or folders; reads title, artist, album and cover art
 - Keeps playing in the background, with lock-screen controls
 - Library by songs, artists, albums and genres
